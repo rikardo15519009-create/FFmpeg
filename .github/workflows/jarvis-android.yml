@@ -1,0 +1,35 @@
+name: JARVIS Android ARM64
+on:
+  workflow_dispatch:
+  push:
+    branches: [jarvis-android]
+    paths:
+      - 'jarvis/**'
+      - '.github/workflows/jarvis-android.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install NDK
+        run: |
+          sdkmanager "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - name: Build and inspect binaries
+        run: bash jarvis/build-android-arm64.sh
+      - name: Package
+        run: |
+          mkdir -p package
+          cp jarvis-dist/bin/ffmpeg jarvis-dist/bin/ffprobe package/
+          cp COPYING.LGPLv2.1 package/
+          git rev-parse HEAD > package/source-commit.txt
+          cd package
+          sha256sum ffmpeg ffprobe > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-ffmpeg-android-arm64
+          path: package/
+          if-no-files-found: error
